@@ -55,6 +55,7 @@ Base URL (local development):
 |---|---|---|
 | POST | `/rooms/create` | Register a meeting room |
 | GET | `/rooms` | List all registered meeting rooms |
+| GET | `/rooms/available?startDateTime={startDateTime}&endDateTime={endDateTime}` | List the rooms that are free during the whole period |
 | GET | `/rooms/search` | Search for a room by room number |
 | DELETE | `/rooms/delete` | Delete a room using its ID and room number |
 
@@ -64,6 +65,8 @@ Base URL (local development):
 |---|---|---|
 | POST | `/reservation/create` | Create a reservation for an existing user and room |
 | GET | `/reservation/search?roomNumber={roomNumber}&date={date}` | Search reservations by room number and date (`YYYY-MM-DD`) |
+| GET | `/reservation/user?userId={userId}` | List the reservations of a user, earliest first |
+| DELETE | `/reservation/delete` | Cancel a reservation that has not started yet, using its ID and the owner's ID and name |
 
 **Note:** The endpoints and request formats may evolve as the project develops.
 
@@ -141,6 +144,22 @@ The provided `userName` must match the name of the existing user identified by `
 ]
 ```
 
+### List Available Rooms
+
+`GET /rooms/available?startDateTime=2026-10-20T10:00:00&endDateTime=2026-10-20T11:00:00`
+
+### Cancel a Reservation
+
+`DELETE /reservation/delete`
+
+```json
+{
+  "id": 1,
+  "userId": 1,
+  "userName": "Caio Feitosa"
+}
+```
+
 ### Search Reservations
 
 `GET /reservation/search?roomNumber=201&date=2026-10-20`
@@ -195,7 +214,11 @@ Make sure you have installed:
 
 The application includes a responsive meeting-room booking interface served by Spring Boot. Start the application and open `http://localhost:8080` in a browser. Before testing the interface, create one or more meeting rooms through the `POST /rooms/create` API endpoint; room search and bookings require an existing room. Then create an account or sign in to associate reservations with your user profile, and use the room schedule to check a room's reservations by room number and date.
 
-To book a room, click **Book a room** and then **Show available rooms**. The interface lists every registered room with its capacity and projector availability; select one to fill in the room number, then choose the date and time. The list shows all rooms, not only those free at the chosen time, so a room that is already booked is still rejected by the API with a `409 Conflict`.
+- **Rooms** — Compare every room and filter by team size and projector.
+- **Room schedule** — See a room's meetings and free times on a date, and book a free time directly.
+- **My bookings** — Follow your meetings and cancel the ones that have not started.
+
+To book a room, click **Book a room** and choose the date and time. The interface lists only the rooms that are free during that period; select one and confirm. If someone else books it first, the API rejects the request with a `409 Conflict`.
 
 ## Project Structure
 

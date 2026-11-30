@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f6fb">
     <title>Gather — Meeting room booking</title>
-    <link rel="stylesheet" href="/styles.css?v=2">
-    <script src="/app.js?v=2" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=3">
+    <script src="/app.js?v=3" defer></script>
 </head>
 <body>
     <div class="app-shell">
@@ -24,9 +24,17 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>
                     <span>Overview</span>
                 </button>
+                <button class="nav-link" type="button" data-page="rooms">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M9 9h.01M15 9h.01"/></svg>
+                    <span>Rooms</span>
+                </button>
                 <button class="nav-link" type="button" data-page="schedule">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h2M14 13h2M8 16.5h2"/></svg>
                     <span>Room schedule</span>
+                </button>
+                <button class="nav-link" type="button" data-page="bookings">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M9 15l2 2 4-4"/></svg>
+                    <span>My bookings</span>
                 </button>
             </nav>
 
@@ -119,37 +127,61 @@
                 </div>
             </section>
 
+            <section class="page-section" id="rooms-page">
+                <div class="page-intro">
+                    <div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR FIT</div>
+                    <h1>Meeting <span>rooms.</span></h1>
+                    <p>Compare every room and pick the one that fits your team.</p>
+                </div>
+                <form id="room-filters" class="panel form-stack room-filters">
+                    <label for="filter-capacity">Team size</label>
+                    <input id="filter-capacity" name="capacity" type="number" min="1" placeholder="Any size">
+                    <label class="checkbox-label"><input name="projector" type="checkbox"> Needs a projector</label>
+                </form>
+                <div id="rooms-results" class="feature-grid" aria-live="polite"></div>
+            </section>
+
             <section class="page-section" id="schedule-page">
                 <div class="page-intro">
                     <div class="eyebrow"><span class="eyebrow-dot"></span> PLAN AHEAD · UTC</div>
                     <h1>Room <span>schedule.</span></h1>
-                    <p>Look up a room and date to see its booked meeting times.</p>
+                    <p>Choose a room and date to see its meetings and book a free time.</p>
                 </div>
                 <div class="schedule-layout">
                     <section class="panel search-panel">
-                        <div class="panel-heading"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><div><h2>Find a room</h2><p>Search by room number and date.</p></div></div>
+                        <div class="panel-heading"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><div><h2>Find a time</h2><p>Search by room and date.</p></div></div>
                         <form id="schedule-form" class="form-stack">
-                            <label for="schedule-room">Room number</label>
-                            <input id="schedule-room" name="roomNumber" type="number" min="100" max="300" placeholder="e.g. 201" required>
+                            <label for="schedule-room">Room</label>
+                            <select id="schedule-room" name="roomNumber" required><option value="">Choose a room</option></select>
                             <label for="schedule-date">Meeting date</label>
                             <input id="schedule-date" name="date" type="date" required>
                             <button class="button button-primary full-width" type="submit">Show schedule <span aria-hidden="true">→</span></button>
                         </form>
-                        <p class="form-hint">Room numbers range from 100 to 300.</p>
                     </section>
                     <section class="panel results-panel" aria-live="polite">
                         <div class="results-heading"><div><span class="result-label">YOUR RESULTS</span><h2 id="results-title">Room schedule</h2></div><span class="results-date" id="results-date"></span></div>
                         <div id="schedule-results" class="schedule-results">
-                            <div class="empty-state"><span class="empty-icon">✳</span><strong>Your schedule starts here</strong><span>Search for a room to see its booked meeting times.</span></div>
+                            <div class="empty-state"><span class="empty-icon">✳</span><strong>Your schedule starts here</strong><span>Choose a room to see its meetings and free times.</span></div>
                         </div>
                     </section>
                 </div>
             </section>
+
+            <section class="page-section" id="bookings-page">
+                <div class="page-intro">
+                    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR MEETINGS · UTC</div>
+                    <h1>My <span>bookings.</span></h1>
+                    <p>Keep track of your meetings and cancel the ones you no longer need.</p>
+                </div>
+                <section class="panel results-panel" aria-live="polite">
+                    <div id="bookings-results" class="schedule-results"></div>
+                </section>
+            </section>
         </main>
     </div>
 
-    <div class="modal-backdrop" id="auth-modal" hidden>
-        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <dialog class="modal-backdrop" id="auth-modal" aria-labelledby="auth-title">
+        <section class="modal">
             <button class="modal-close" type="button" data-action="close-modal" aria-label="Close dialog">×</button>
             <a class="brand modal-brand" href="/"><span class="brand-mark" aria-hidden="true">✳</span><span>gather<span class="brand-period">.</span></span></a>
             <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT MEETING</div>
@@ -169,31 +201,39 @@
                 <p class="form-message" id="auth-message" role="status"></p>
             </form>
         </section>
-    </div>
+    </dialog>
 
-    <div class="modal-backdrop" id="booking-modal" hidden>
-        <section class="modal booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+    <dialog class="modal-backdrop" id="booking-modal" aria-labelledby="booking-title">
+        <section class="modal booking-modal">
             <button class="modal-close" type="button" data-action="close-booking" aria-label="Close dialog">×</button>
             <div class="eyebrow"><span class="eyebrow-dot"></span> MAKE IT HAPPEN</div>
             <h2 id="booking-title">Book your room.</h2>
             <p class="modal-subtitle" id="booking-subtitle">A few details, then your team is all set.</p>
             <form id="booking-form" class="form-stack">
-                <button class="button button-light button-small" type="button" id="list-rooms">Show available rooms</button>
-                <div id="room-list" class="room-list" hidden></div>
-                <label for="booking-room">Room number</label>
-                <input id="booking-room" name="roomNumber" type="number" min="100" max="300" placeholder="e.g. 201" required>
                 <label for="booking-date">Meeting date</label>
                 <input id="booking-date" name="date" type="date" required>
                 <div class="time-fields">
-                    <div><label for="booking-start">Starts at (UTC)</label><input id="booking-start" name="startTime" type="time" min="08:00" max="18:00" step="3600" required></div>
-                    <div><label for="booking-end">Ends at (UTC)</label><input id="booking-end" name="endTime" type="time" min="09:00" max="19:00" step="3600" required></div>
+                    <div><label for="booking-start">Starts at (UTC)</label><select id="booking-start" name="startTime" required></select></div>
+                    <div><label for="booking-end">Ends at (UTC)</label><select id="booking-end" name="endTime" required></select></div>
                 </div>
-                <p class="booking-hint">Times are UTC. Bookings are at least one hour, on the hour, between 8:00 AM and 7:00 PM.</p>
+                <span class="field-label" id="room-list-label">Available rooms</span>
+                <div id="room-list" class="room-list" role="radiogroup" aria-labelledby="room-list-label" aria-live="polite"></div>
                 <button class="button button-primary full-width" type="submit">Confirm booking <span aria-hidden="true">→</span></button>
                 <p class="form-message" id="booking-message" role="status"></p>
             </form>
         </section>
-    </div>
+    </dialog>
+
+    <dialog class="modal-backdrop" id="confirm-modal" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <form class="modal" method="dialog">
+            <h2 id="confirm-title"></h2>
+            <p class="modal-subtitle" id="confirm-text"></p>
+            <div class="confirm-actions">
+                <button class="button button-light" type="submit" value="">Go back</button>
+                <button class="button button-primary" type="submit" value="confirm" id="confirm-accept"></button>
+            </div>
+        </form>
+    </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

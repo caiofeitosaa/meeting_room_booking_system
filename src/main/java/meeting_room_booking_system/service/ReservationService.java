@@ -1,6 +1,7 @@
 package meeting_room_booking_system.service;
 
 import jakarta.transaction.Transactional;
+import meeting_room_booking_system.dtos.reservation_dtos.DeleteReservationRequest;
 import meeting_room_booking_system.dtos.reservation_dtos.ReservationRequest;
 import meeting_room_booking_system.dtos.reservation_dtos.ReservationResponse;
 import meeting_room_booking_system.dtos.reservation_dtos.SearchReservationByRoomNumberAndDateRequest;
@@ -95,6 +96,22 @@ public class ReservationService {
 
         reservationRepository.save(reservation);
     } // end of create reservation method
+
+    public List <ReservationResponse> listReservationsByUser (Long userId) {
+        return reservationRepository.findByUser_IdOrderByStartDateTime(userId).stream().map(ReservationResponse::response).toList();
+    } // end of list reservations by user method
+
+    @Transactional
+    public void deleteReservation (DeleteReservationRequest request) {
+        Reservation reservation = reservationRepository.findByIdAndUser_IdAndUser_Name(request.id(), request.userId(), request.userName())
+                .orElseThrow(() -> new NotFound404Exception("Reservation not found for this user"));
+
+        if (!reservation.getStartDateTime().isAfter(LocalDateTime.now(ZoneId.of("UTC")))) {
+            throw new BadRequest400Exception("Cannot cancel a meeting that has already started");
+        } // end of if body
+
+        reservationRepository.delete(reservation);
+    } // end of delete reservation method
 
     @Transactional
     public List <ReservationResponse> searchReservationByRoomNumberAndData (SearchReservationByRoomNumberAndDateRequest request) {

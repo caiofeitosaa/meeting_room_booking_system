@@ -6,6 +6,7 @@ import meeting_room_booking_system.dtos.user_dtos.UserLoginRequest;
 import meeting_room_booking_system.dtos.user_dtos.UserRequest;
 import meeting_room_booking_system.dtos.user_dtos.UserResponse;
 import meeting_room_booking_system.entities.User;
+import meeting_room_booking_system.exception_handling.Conflict409Exception;
 import meeting_room_booking_system.exception_handling.NotFound404Exception;
 import meeting_room_booking_system.exception_handling.Unauthorized401Exception;
 import meeting_room_booking_system.repository.UserRepository;
@@ -26,6 +27,11 @@ public class UserService {
     // If an unchecked exception (RuntimeException) occurs, Spring triggers a rollback (undoes all changes made during that transaction).
     @Transactional
     public void saveUser (UserRequest userRequest) {
+        // a second account with the same email makes findByEmail fail and locks both out of login
+        if (userRepository.existsByEmail(userRequest.email())) {
+            throw new Conflict409Exception("An account with this email already exists");
+        } // end of if body
+
         User user = new User(userRequest.name(), userRequest.email(), userRequest.password());
         userRepository.save(user);
     } // end of save user method

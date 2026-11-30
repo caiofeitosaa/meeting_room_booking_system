@@ -11,6 +11,8 @@ import meeting_room_booking_system.exception_handling.NotFound404Exception;
 import meeting_room_booking_system.repository.MeetingRoomRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service
 public class MeetingRoomService {
 
@@ -46,6 +48,14 @@ public class MeetingRoomService {
     public java.util.List<MeetingRoomResponse> listMeetingRooms () {
         return meetingRoomRepository.findAll().stream().map(MeetingRoomResponse::response).toList();
     } // end of list all rooms method
+
+    public java.util.List<MeetingRoomResponse> listAvailableMeetingRooms (LocalDateTime start, LocalDateTime end) {
+        if (!end.isAfter(start)) {
+            throw new BadRequest400Exception("The end time must be after the start time");
+        } // end of if body
+
+        return meetingRoomRepository.findAvailable(start, end).stream().map(MeetingRoomResponse::response).toList();
+    } // end of list available rooms method
 
     public MeetingRoomResponse searchMeetingRoomByRoomNumber (SearchByRoomNumberRequest request) {
         MeetingRoom meetingRoom = meetingRoomRepository.findByRoomNumber(request.roomNumber());
