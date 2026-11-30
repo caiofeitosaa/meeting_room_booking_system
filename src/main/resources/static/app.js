@@ -2,6 +2,7 @@ const API = {
     login: '/users/login',
     register: '/users/create',
     rooms: '/rooms',
+    createRoom: '/rooms/create',
     availableRooms: (start, end) => `/rooms/available?startDateTime=${encodeURIComponent(start)}&endDateTime=${encodeURIComponent(end)}`,
     searchReservations: (roomNumber, date) => `/reservation/search?roomNumber=${encodeURIComponent(roomNumber)}&date=${encodeURIComponent(date)}`,
     createReservation: '/reservation/create',
@@ -16,6 +17,8 @@ const userKey = 'gather.user';
 const modal = document.querySelector('#auth-modal');
 const bookingModal = document.querySelector('#booking-modal');
 const confirmModal = document.querySelector('#confirm-modal');
+const roomModal = document.querySelector('#room-modal');
+const roomForm = document.querySelector('#room-form');
 const authForm = document.querySelector('#auth-form');
 const authMessage = document.querySelector('#auth-message');
 const scheduleForm = document.querySelector('#schedule-form');
@@ -375,8 +378,19 @@ function displayRooms() {
         );
         return card;
     }));
-    if (!rooms.length) roomResults.append(createEmptyState('✳', 'No rooms yet', 'Rooms will show up here once they are registered.'));
+    if (!rooms.length) {
+        const empty = createEmptyState('✳', 'No rooms yet', 'Add your first room so your team can start booking.');
+        empty.append(createButton('button button-small', 'Add a room', openRoomForm));
+        roomResults.append(empty);
+    }
     else if (!matches.length) roomResults.append(createEmptyState('✳', 'No rooms match', 'Try a smaller team size or drop the projector.'));
+}
+
+function openRoomForm() {
+    roomForm.reset();
+    document.querySelector('#room-message').textContent = '';
+    roomModal.showModal();
+    document.querySelector('#room-number').focus();
 }
 
 async function showRooms() {
@@ -501,8 +515,10 @@ bookingStart.addEventListener('change', syncEndOptions);
 document.querySelector('#login-tab').addEventListener('click', () => setAuthMode('login'));
 document.querySelector('#register-tab').addEventListener('click', () => setAuthMode('register'));
 document.querySelectorAll('[data-action="close-modal"]').forEach((button) => button.addEventListener('click', () => modal.close()));
+document.querySelectorAll('[data-action="add-room"]').forEach((button) => button.addEventListener('click', openRoomForm));
+document.querySelectorAll('[data-action="close-room"]').forEach((button) => button.addEventListener('click', () => roomModal.close()));
 document.querySelectorAll('[data-action="close-booking"]').forEach((button) => button.addEventListener('click', () => bookingModal.close()));
-[modal, bookingModal, confirmModal].forEach((dialog) => dialog.addEventListener('click', (event) => {
+[modal, bookingModal, roomModal, confirmModal].forEach((dialog) => dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
 }));
 modal.addEventListener('close', () => { bookingAfterLogin = null; });
@@ -597,6 +613,32 @@ bookingForm.addEventListener('submit', async (event) => {
         bookingMessage.textContent = error.message;
     } finally {
         setLoading(bookingForm, false);
+    }
+});
+
+roomForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(roomForm);
+    const room = {
+        roomNumber: Number(formData.get('roomNumber')),
+        capacity: Number(formData.get('capacity')),
+        hasProjector: formData.has('hasProjector')
+    };
+    const message = document.querySelector('#room-message');
+    message.textContent = '';
+    setLoading(roomForm, true, 'Adding room…');
+    try {
+        // shortcut: the API accepts duplicate room numbers, so the check lives here; move it to MeetingRoomService before exposing the API
+        await loadRooms();
+        if (rooms.some((item) => item.roomNumber === room.roomNumber)) throw new Error(`Room ${room.roomNumber} already exists.`);
+        await request(API.createRoom, { method: 'POST', body: JSON.stringify(room) });
+        roomModal.close();
+        showToast(`Room ${room.roomNumber} is ready to book.`);
+        showRooms();
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        setLoading(roomForm, false);
     }
 });
 

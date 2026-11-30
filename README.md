@@ -8,7 +8,7 @@ Gather provides a simple place to manage meeting spaces and bring teams together
 
 The web interface is served by Spring Boot and connects to the same API used to manage users, rooms, and reservations. The API handles persistence, input validation, and booking rules, including preventing overlapping reservations for the same room.
 
-Before using the interface to search for rooms or make bookings, create at least one meeting room through the `POST /rooms/create` endpoint.
+Before searching for rooms or making bookings, add at least one meeting room, either on the **Rooms** page of the interface or through the `POST /rooms/create` endpoint.
 
 ## Technologies Used
 
@@ -212,9 +212,9 @@ Make sure you have installed:
 
 ### Web Interface
 
-The application includes a responsive meeting-room booking interface served by Spring Boot. Start the application and open `http://localhost:8080` in a browser. Before testing the interface, create one or more meeting rooms through the `POST /rooms/create` API endpoint; room search and bookings require an existing room. Then create an account or sign in to associate reservations with your user profile, and use the room schedule to check a room's reservations by room number and date.
+The application includes a responsive meeting-room booking interface served by Spring Boot. Start the application and open `http://localhost:8080` in a browser. Before testing the interface, add one or more meeting rooms with **Add room** on the **Rooms** page (or through the `POST /rooms/create` endpoint); room search and bookings require an existing room. Then create an account or sign in to associate reservations with your user profile, and use the room schedule to check a room's reservations by room number and date.
 
-- **Rooms** — Compare every room and filter by team size and projector.
+- **Rooms** — Compare every room, filter by team size and projector, and add new rooms with **Add room** (number from 100 to 300, capacity up to 70 people, projector or not). The form refuses a room number that already exists.
 - **Room schedule** — See a room's meetings and free times on a date, and book a free time directly.
 - **My bookings** — Follow your meetings and cancel the ones that have not started.
 

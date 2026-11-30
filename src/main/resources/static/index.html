@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f6fb">
     <title>Gather — Meeting room booking</title>
-    <link rel="stylesheet" href="/styles.css?v=3">
-    <script src="/app.js?v=3" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=4">
+    <script src="/app.js?v=4" defer></script>
 </head>
 <body>
     <div class="app-shell">
@@ -137,6 +137,7 @@
                     <label for="filter-capacity">Team size</label>
                     <input id="filter-capacity" name="capacity" type="number" min="1" placeholder="Any size">
                     <label class="checkbox-label"><input name="projector" type="checkbox"> Needs a projector</label>
+                    <button class="button button-light button-small" type="button" data-action="add-room"><span aria-hidden="true">＋</span> Add room</button>
                 </form>
                 <div id="rooms-results" class="feature-grid" aria-live="polite"></div>
             </section>
@@ -220,6 +221,24 @@
                 <div id="room-list" class="room-list" role="radiogroup" aria-labelledby="room-list-label" aria-live="polite"></div>
                 <button class="button button-primary full-width" type="submit">Confirm booking <span aria-hidden="true">→</span></button>
                 <p class="form-message" id="booking-message" role="status"></p>
+            </form>
+        </section>
+    </dialog>
+
+    <dialog class="modal-backdrop" id="room-modal" aria-labelledby="room-title">
+        <section class="modal">
+            <button class="modal-close" type="button" data-action="close-room" aria-label="Close dialog">×</button>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> MAKE SOME ROOM</div>
+            <h2 id="room-title">Add a room.</h2>
+            <p class="modal-subtitle">Register a meeting room so your team can book it.</p>
+            <form id="room-form" class="form-stack">
+                <label for="room-number">Room number</label>
+                <input id="room-number" name="roomNumber" type="number" min="100" max="300" placeholder="e.g. 201" required>
+                <label for="room-capacity">Capacity</label>
+                <input id="room-capacity" name="capacity" type="number" min="1" max="70" placeholder="Up to 70 people" required>
+                <label class="checkbox-label"><input name="hasProjector" type="checkbox"> Has a projector</label>
+                <button class="button button-primary full-width" type="submit">Add room <span aria-hidden="true">→</span></button>
+                <p class="form-message" id="room-message" role="status"></p>
             </form>
         </section>
     </dialog>
