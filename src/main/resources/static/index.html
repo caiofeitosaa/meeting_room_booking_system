@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f6fb">
     <title>Gather — Meeting room booking</title>
-    <link rel="stylesheet" href="/styles.css?v=4">
-    <script src="/app.js?v=4" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=5">
+    <script src="/app.js?v=5" defer></script>
 </head>
 <body>
     <div class="app-shell">
@@ -188,6 +188,10 @@
             <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT MEETING</div>
             <h2 id="auth-title">Welcome back.</h2>
             <p class="modal-subtitle" id="auth-subtitle">Sign in to book a room with your team.</p>
+            <div class="google-login" id="google-login" hidden>
+                <div id="google-button"></div>
+                <span class="divider">or use your email</span>
+            </div>
             <div class="auth-tabs" role="tablist" aria-label="Account options">
                 <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
                 <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create account</button>
@@ -197,7 +201,7 @@
                 <label for="auth-email">Email address</label>
                 <input id="auth-email" name="email" type="email" autocomplete="email" maxlength="80" placeholder="you@company.com" required>
                 <label for="auth-password">Password</label>
-                <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="80" placeholder="Your password" required>
+                <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Your password" required>
                 <button class="button button-primary full-width" type="submit" id="auth-submit">Sign in <span aria-hidden="true">→</span></button>
                 <p class="form-message" id="auth-message" role="status"></p>
             </form>

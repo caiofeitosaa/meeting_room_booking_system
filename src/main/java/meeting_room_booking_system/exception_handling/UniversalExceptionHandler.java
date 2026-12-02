@@ -20,6 +20,16 @@ public class UniversalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
     } // end of invalid credentials handler
 
+    @ExceptionHandler (Forbidden403Exception.class)
+    public ProblemDetail forbidden (Forbidden403Exception exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+    } // end of forbidden handler
+
+    @ExceptionHandler (TooManyRequests429Exception.class)
+    public ProblemDetail tooManyRequests (TooManyRequests429Exception exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
+    } // end of too many requests handler
+
     @ExceptionHandler (Conflict409Exception.class)
     public ProblemDetail conflict (Conflict409Exception exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
@@ -33,7 +43,9 @@ public class UniversalExceptionHandler {
     // in case valid fails
     @ExceptionHandler (MethodArgumentNotValidException.class) // base method for validation build in spring
     public ProblemDetail validation (MethodArgumentNotValidException exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid data");
+        // shows the first rule that failed (for example "password must have between 8 and 72 characters") instead of a generic message
+        String detail = exception.getBindingResult().getFieldErrors().stream().map(error -> error.getDefaultMessage()).findFirst().orElse("Invalid data");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     } // end of validation handler
 
     @ExceptionHandler(HttpMessageNotReadableException.class) // method for dealing with error in json formats

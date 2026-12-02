@@ -24,7 +24,7 @@ import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.jwt.secret=test-secret-test-secret-test-secret-123")
 @Transactional // rolls everything back after each test
 class ReservationServiceTests {
     // outside the 100-300 range, so it never matches a real room
@@ -53,8 +53,8 @@ class ReservationServiceTests {
         return meetingRoomService.listAvailableMeetingRooms(start, end).stream().map(MeetingRoomResponse::roomNumber).anyMatch(ROOM::equals);
     } // end of is free method
 
-    private void cancel (Long userId, String userName) {
-        reservationService.deleteReservation(new DeleteReservationRequest(reservation.getId(), userId, userName));
+    private void cancel (Long userId) {
+        reservationService.deleteReservation(new DeleteReservationRequest(reservation.getId()), userId);
     } // end of cancel method
 
     @Test
@@ -69,25 +69,24 @@ class ReservationServiceTests {
     @Test
     void ownerCancelsReservation () {
         assertEquals(1, reservationService.listReservationsByUser(owner.getId()).size());
-        cancel(owner.getId(), "Owner");
+        cancel(owner.getId());
         assertTrue(reservationService.listReservationsByUser(owner.getId()).isEmpty());
         assertTrue(isFree(tenOClock, tenOClock.plusHours(2)));
     } // end of cancel test
 
     @Test
     void otherUsersCannotCancel () {
-        assertThrows(NotFound404Exception.class, () -> cancel(owner.getId() + 1, "Owner"));
-        assertThrows(NotFound404Exception.class, () -> cancel(owner.getId(), "Someone else"));
+        assertThrows(NotFound404Exception.class, () -> cancel(owner.getId() + 1));
     } // end of ownership test
 
     @Test
     void startedMeetingCannotBeCancelled () {
         reservation.setStartDateTime(LocalDateTime.now(ZoneId.of("UTC")).minusMinutes(1));
-        assertThrows(BadRequest400Exception.class, () -> cancel(owner.getId(), "Owner"));
+        assertThrows(BadRequest400Exception.class, () -> cancel(owner.getId()));
     } // end of started meeting test
 
     @Test
     void duplicateEmailIsRejected () {
-        assertThrows(Conflict409Exception.class, () -> userService.saveUser(new UserRequest("Other", "owner@test.invalid", "password")));
+        assertThrows(Conflict409Exception.class, () -> userService.saveUser(new UserRequest("Other", "OWNER@test.invalid", "password123")));
     } // end of duplicate email test
 } // end of class body

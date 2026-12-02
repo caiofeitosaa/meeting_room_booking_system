@@ -37,12 +37,8 @@ public class ReservationService {
     } // end of constructor for dependency injection
 
     @Transactional
-    public void createReservation (ReservationRequest request) {
-        User user = userRepository.findById(request.userId()).orElseThrow(() -> new NotFound404Exception("User not found"));
-
-        if (!user.getName().equals(request.userName())) {
-            throw new BadRequest400Exception("The provided username does not match the user ID");
-        } // end of if body
+    public void createReservation (ReservationRequest request, Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new NotFound404Exception("User not found"));
 
         MeetingRoom meetingRoom = meetingRoomRepository.findByRoomNumber(request.roomNumber());
 
@@ -102,8 +98,8 @@ public class ReservationService {
     } // end of list reservations by user method
 
     @Transactional
-    public void deleteReservation (DeleteReservationRequest request) {
-        Reservation reservation = reservationRepository.findByIdAndUser_IdAndUser_Name(request.id(), request.userId(), request.userName())
+    public void deleteReservation (DeleteReservationRequest request, Long userId) {
+        Reservation reservation = reservationRepository.findByIdAndUser_Id(request.id(), userId)
                 .orElseThrow(() -> new NotFound404Exception("Reservation not found for this user"));
 
         if (!reservation.getStartDateTime().isAfter(LocalDateTime.now(ZoneId.of("UTC")))) {

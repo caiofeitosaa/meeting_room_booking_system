@@ -1,12 +1,14 @@
 const API = {
     login: '/users/login',
+    authConfig: '/auth/config',
+    google: '/auth/google',
     register: '/users/create',
     rooms: '/rooms',
     createRoom: '/rooms/create',
     availableRooms: (start, end) => `/rooms/available?startDateTime=${encodeURIComponent(start)}&endDateTime=${encodeURIComponent(end)}`,
     searchReservations: (roomNumber, date) => `/reservation/search?roomNumber=${encodeURIComponent(roomNumber)}&date=${encodeURIComponent(date)}`,
     createReservation: '/reservation/create',
-    userReservations: (userId) => `/reservation/user?userId=${encodeURIComponent(userId)}`,
+    myReservations: '/reservation/user',
     deleteReservation: '/reservation/delete'
 };
 
@@ -25,6 +27,7 @@ const scheduleForm = document.querySelector('#schedule-form');
 const bookingForm = document.querySelector('#booking-form');
 const roomFilters = document.querySelector('#room-filters');
 const results = document.querySelector('#schedule-results');
+const scheduleStart = results.innerHTML; // the empty state from the page, restored on sign out
 const roomResults = document.querySelector('#rooms-results');
 const bookingResults = document.querySelector('#bookings-results');
 const scheduleRoom = document.querySelector('#schedule-room');
@@ -47,13 +50,42 @@ function createElement(tag, className, text) {
     return element;
 }
 
+function tokenExpired(token) {
+    try {
+        return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 <= Date.now();
+    } catch (error) {
+        return true;
+    }
+}
+
+// The session is the user plus the JWT the server issued. A stored session without a valid token counts as signed out.
 function getUser() {
     try {
-        return JSON.parse(localStorage.getItem(userKey) || 'null');
+        const user = JSON.parse(localStorage.getItem(userKey) || 'null');
+        if (user && tokenExpired(user.token)) {
+            localStorage.removeItem(userKey);
+            return null;
+        }
+        return user;
     } catch (error) {
         localStorage.removeItem(userKey);
         return null;
     }
+}
+
+function signOut() {
+    localStorage.removeItem(userKey);
+    updateUserUI();
+    results.innerHTML = scheduleStart;
+    document.querySelector('#results-title').textContent = 'Room schedule';
+    document.querySelector('#results-date').textContent = '';
+    showPage();
+}
+
+function expireSession() {
+    signOut();
+    openAuth('login');
+    authMessage.textContent = 'Your session expired. Please sign in again.';
 }
 
 function updateUserUI() {
@@ -95,7 +127,7 @@ function showToast(message) {
 
 function openAuth(mode = 'login') {
     setAuthMode(mode);
-    modal.showModal();
+    if (!modal.open) modal.showModal();
     document.querySelector(mode === 'register' ? '#auth-name' : '#auth-email').focus();
 }
 
@@ -208,6 +240,8 @@ function setAuthMode(mode) {
     document.querySelector('#name-field').hidden = !registering;
     document.querySelector('#auth-name').required = registering;
     document.querySelector('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+    document.querySelector('#auth-password').minLength = registering ? 8 : 0;
+    document.querySelector('#auth-password').placeholder = registering ? 'At least 8 characters' : 'Your password';
     document.querySelector('#auth-title').textContent = registering ? 'A good place to start.' : 'Welcome back.';
     document.querySelector('#auth-subtitle').textContent = registering ? 'Create your account and bring your team together.' : 'Sign in to book a room with your team.';
     document.querySelector('#auth-submit').innerHTML = `${registering ? 'Create account' : 'Sign in'} <span aria-hidden="true">→</span>`;
@@ -216,6 +250,49 @@ function setAuthMode(mode) {
     document.querySelector('#login-tab').setAttribute('aria-selected', String(!registering));
     document.querySelector('#register-tab').setAttribute('aria-selected', String(registering));
     authMessage.textContent = '';
+}
+
+function finishLogin({ token, user }) {
+    if (!token || !user || user.id == null || !user.name || !user.email) {
+        throw new Error('The server returned an incomplete user profile.');
+    }
+    localStorage.setItem(userKey, JSON.stringify({ ...user, token }));
+    const preset = bookingAfterLogin;
+    authForm.reset();
+    modal.close();
+    updateUserUI();
+    showPage();
+    if (preset) openBooking(preset);
+    else showToast(`Welcome, ${user.name}!`);
+}
+
+// Google sign-in is optional: the server only reports a client id when it is configured, and without it the email form is all there is.
+async function setupGoogle() {
+    try {
+        const { googleClientId } = await request(API.authConfig, { public: true });
+        if (!googleClientId) return;
+        await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.append(script);
+        });
+        google.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: async ({ credential }) => {
+                try {
+                    finishLogin(await request(API.google, { method: 'POST', body: JSON.stringify({ credential }), public: true }));
+                } catch (error) {
+                    authMessage.textContent = error.message;
+                }
+            }
+        });
+        google.accounts.id.renderButton(document.querySelector('#google-button'), { theme: 'outline', size: 'large', text: 'continue_with', width: 340 });
+        document.querySelector('#google-login').hidden = false;
+    } catch (error) {
+        // the page keeps working without Google
+    }
 }
 
 function setLoading(form, loading, label) {
@@ -234,18 +311,22 @@ function setLoading(form, loading, label) {
     }
 }
 
+// Requests carry the token, except the public ones (sign in, register): an expired token would make the server refuse even those.
 async function request(url, options = {}) {
+    const { public: isPublic, ...fetchOptions } = options;
+    const token = isPublic ? null : getUser()?.token;
     let response;
     try {
         response = await fetch(url, {
-            ...options,
-            headers: { 'Content-Type': 'application/json', ...options.headers }
+            ...fetchOptions,
+            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }), ...fetchOptions.headers }
         });
     } catch (error) {
         throw new Error('Could not reach the server. Check that the application is running and try again.');
     }
 
     if (!response.ok) {
+        if (response.status === 401 && token) expireSession();
         let detail = `Request failed (${response.status}).`;
         try {
             const body = await response.json();
@@ -403,17 +484,21 @@ async function showRooms() {
     }
 }
 
+function createSignInPrompt(title, text) {
+    const empty = createEmptyState('✳', title, text);
+    empty.append(createButton('button button-small', 'Sign in', () => openAuth('login')));
+    return empty;
+}
+
 async function loadBookings() {
     const user = getUser();
     if (!user) {
-        const empty = createEmptyState('✳', 'Your bookings live here', 'Sign in to see your meetings.');
-        empty.append(createButton('button button-small', 'Sign in', () => openAuth('login')));
-        bookingResults.replaceChildren(empty);
+        bookingResults.replaceChildren(createSignInPrompt('Your bookings live here', 'Sign in to see your meetings.'));
         return;
     }
     showMessage(bookingResults, 'Loading your bookings…');
     try {
-        const reservations = await request(API.userReservations(user.id));
+        const reservations = await request(API.myReservations);
         if (getUser()?.id !== user.id) return;
         displayBookings(reservations);
     } catch (error) {
@@ -456,7 +541,7 @@ async function cancelBooking(meeting) {
     try {
         await request(API.deleteReservation, {
             method: 'DELETE',
-            body: JSON.stringify({ id: meeting.id, userId: user.id, userName: user.name })
+            body: JSON.stringify({ id: meeting.id })
         });
         showToast(`Your booking for room ${meeting.roomNumber} was cancelled.`);
     } catch (error) {
@@ -469,6 +554,10 @@ async function loadSchedule(roomNumber, date) {
     const current = ++scheduleRequest;
     setPage('schedule');
     document.querySelector('#schedule-date').value = date;
+    if (!getUser()) {
+        results.replaceChildren(createSignInPrompt('Sign in to see the schedule', 'Room schedules are only visible to signed-in users.'));
+        return;
+    }
     showMessage(results, 'Looking up this room…');
     try {
         await loadRooms();
@@ -501,9 +590,7 @@ document.querySelector('#profile-button').addEventListener('click', async () => 
     if (!user) {
         openAuth('login');
     } else if (await confirmAction('Sign out?', `You are signed in as ${user.email}.`, 'Sign out')) {
-        localStorage.removeItem(userKey);
-        updateUserUI();
-        showPage();
+        signOut();
         showToast('You have signed out.');
     }
 });
@@ -536,20 +623,9 @@ authForm.addEventListener('submit', async (event) => {
     setLoading(authForm, true, authMode === 'register' ? 'Creating account…' : 'Signing in…');
     try {
         if (authMode === 'register') {
-            await request(API.register, { method: 'POST', body: JSON.stringify(payload) });
+            await request(API.register, { method: 'POST', body: JSON.stringify(payload), public: true });
         }
-        const user = await request(API.login, { method: 'POST', body: JSON.stringify({ email: payload.email, password: payload.password }) });
-        if (!user || user.id == null || !user.name || !user.email) {
-            throw new Error('The server returned an incomplete user profile.');
-        }
-        localStorage.setItem(userKey, JSON.stringify({ id: user.id, name: user.name, email: user.email }));
-        const preset = bookingAfterLogin;
-        authForm.reset();
-        modal.close();
-        updateUserUI();
-        showPage();
-        if (preset) openBooking(preset);
-        else showToast(`Welcome, ${user.name}!`);
+        finishLogin(await request(API.login, { method: 'POST', body: JSON.stringify({ email: payload.email, password: payload.password }), public: true }));
     } catch (error) {
         authMessage.textContent = error.message;
     } finally {
@@ -600,8 +676,6 @@ bookingForm.addEventListener('submit', async (event) => {
             method: 'POST',
             body: JSON.stringify({
                 roomNumber,
-                userId: user.id,
-                userName: user.name,
                 startDateTime: `${date}T${startTime}:00`,
                 endDateTime: `${date}T${endTime}:00`
             })
@@ -648,3 +722,4 @@ fillHours(bookingStart, openingHour, closingHour - 1);
 fillHours(bookingEnd, openingHour + 1, closingHour);
 updateUserUI();
 showPage();
+setupGoogle();

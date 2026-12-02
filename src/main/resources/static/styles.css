@@ -171,6 +171,11 @@ h1 span { color: #805dce; }
 .modal-brand { margin-bottom: 27px; font-size: 20px; }.modal-brand .brand-mark { width: 29px; height: 29px; border-radius: 10px; }
 .modal .eyebrow { font-size: 11px; }.modal h2 { margin: 11px 0 6px; font: 700 25px 'Manrope', sans-serif; letter-spacing: -.8px; }
 .modal-subtitle { margin: 0; color: #898592; font-size: 13px; }
+.google-login { display: grid; justify-items: center; gap: 14px; margin-top: 20px; }
+.google-login[hidden] { display: none; }
+.divider { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--muted); font-size: 12px; }
+.divider:before, .divider:after { flex: 1; border-top: 1px solid var(--line); content: ''; }
+.google-login + .auth-tabs { margin-top: 8px; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 20px 0 4px; padding: 4px; border-radius: 8px; background: #f5f3f8; }
 .auth-tab { padding: 9px; color: #898592; border: 0; border-radius: 6px; background: transparent; font-size: 12px; font-weight: 600; }
 .auth-tab.active { color: #6140b5; background: white; box-shadow: 0 1px 4px #28243212; }

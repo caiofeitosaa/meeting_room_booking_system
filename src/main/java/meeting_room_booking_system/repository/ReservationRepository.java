@@ -16,5 +16,5 @@ public interface ReservationRepository extends JpaRepository <Reservation, Long>
 
     List <Reservation> findByUser_IdOrderByStartDateTime (Long userId);
 
-    Optional <Reservation> findByIdAndUser_IdAndUser_Name (Long id, Long userId, String userName);
+    Optional <Reservation> findByIdAndUser_Id (Long id, Long userId);
 } // end of interface body
